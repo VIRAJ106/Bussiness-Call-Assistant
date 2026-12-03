@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DayClose Voice Assistant</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/script.js" defer></script>
+</head>
+<body>
+<main class="container">
+    <header>
+        <h1>DayClose Voice Assistant</h1>
+        <p class="subtitle">Viraj's Apple Store · <span id="mode">Connecting…</span></p>
+    </header>
+    <div class="status-bar">
+        <div class="status" role="status" id="statusText">Connecting…</div>
+        <label><input type="checkbox" id="speakReplies" checked> Read replies aloud</label>
+    </div>
+    <section class="conversation-container" id="conversationContainer" role="log" aria-label="Call transcript"></section>
+    <div class="controls">
+        <button type="button" class="mic-button" id="micButton">Speak</button>
+        <button type="button" class="stop-button" id="stopButton">End call</button>
+    </div>
+    <form id="messageForm" aria-label="Type a message">
+        <label for="messageInput">Message</label>
+        <div class="message-input-row">
+            <input id="messageInput" placeholder="Do you have iPhone 15 Pro?" maxlength="1000" autocomplete="off" required>
+            <button id="sendButton" type="submit">Send</button>
+        </div>
+    </form>
+    <div class="info-panel">
+        <h3>Try a call</h3>
+        <p>Ask “Do you have iPhone 15 Pro?”, then say “Reserve two” and “Yes”.</p>
+    </div>
+</main>
+</body>
+</html>

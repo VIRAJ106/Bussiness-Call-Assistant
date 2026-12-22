@@ -32,3 +32,5 @@ logs/
 # Test outputs
 **/test-results/
 **/coverage/
+
+**/data/demo-holds.json

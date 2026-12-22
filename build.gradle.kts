@@ -29,7 +29,12 @@ subprojects {
     }
 
     tasks.withType<Test> {
-        useJUnitPlatform()
+        val includedTags = providers.systemProperty("includeTags").orNull
+        val excludedTags = providers.systemProperty("excludeTags").orNull
+        useJUnitPlatform {
+            includedTags?.split(",")?.filter { it.isNotBlank() }?.let { includeTags(*it.toTypedArray()) }
+            excludedTags?.split(",")?.filter { it.isNotBlank() }?.let { excludeTags(*it.toTypedArray()) }
+        }
         jvmArgs("-XX:+EnableDynamicAgentLoading")
     }
 

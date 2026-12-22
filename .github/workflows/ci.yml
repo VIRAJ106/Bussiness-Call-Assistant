@@ -24,7 +24,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        run: ./gradlew compileJava test --exclude-task integrationTest
+        run: ./gradlew compileJava test -DexcludeTags=integration
 
   integration:
     name: Testcontainers Integration Tests

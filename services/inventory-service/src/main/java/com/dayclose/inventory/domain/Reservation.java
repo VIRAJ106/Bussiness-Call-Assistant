@@ -15,6 +15,11 @@ public record Reservation(
         Instant expiresAt
 ) {
     public boolean isExpired() {
-        return expiresAt.isBefore(Instant.now());
+        return isExpiredAt(Instant.now());
+    }
+
+    /** Match the database expiry rule: a reservation expires at its deadline. */
+    public boolean isExpiredAt(Instant now) {
+        return !expiresAt.isAfter(now);
     }
 }

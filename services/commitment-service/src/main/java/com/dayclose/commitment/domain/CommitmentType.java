@@ -1,5 +1,7 @@
 package com.dayclose.commitment.domain;
 
+import java.util.Locale;
+
 /**
  * Types of commitments the AI agent can create.
  */
@@ -9,10 +11,10 @@ public enum CommitmentType {
     REORDER;    // Stock reorder request
 
     public static CommitmentType fromString(String value) {
-        return valueOf(value.toUpperCase());
+        return valueOf(value.toUpperCase(Locale.ROOT));
     }
 
     public String toDbValue() {
-        return name().toLowerCase();
+        return name().toLowerCase(Locale.ROOT);
     }
 }

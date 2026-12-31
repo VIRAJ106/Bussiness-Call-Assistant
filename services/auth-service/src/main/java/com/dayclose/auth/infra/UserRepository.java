@@ -29,7 +29,7 @@ public class UserRepository {
                 .param("email", email.toLowerCase())
                 .param("password_hash", passwordHash)
                 .param("role", role)
-                .param("created_at", now)
+                .param("created_at", java.sql.Timestamp.from(now))
                 .update();
         return new User(id, tenantId, email.toLowerCase(), passwordHash, role, now);
     }

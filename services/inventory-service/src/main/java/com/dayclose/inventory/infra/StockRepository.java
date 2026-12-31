@@ -61,7 +61,6 @@ public class StockRepository {
 
     public List<StockLevel> listStock(UUID tenantId, UUID itemId, UUID locationId) {
         StringBuilder sql = new StringBuilder("SELECT item_id, location_id, tenant_id, on_hand, reserved FROM stock_levels WHERE tenant_id = :tenant_id");
-        var spec = jdbcClient.sql("");
 
         if (itemId != null) {
             sql.append(" AND item_id = :item_id");

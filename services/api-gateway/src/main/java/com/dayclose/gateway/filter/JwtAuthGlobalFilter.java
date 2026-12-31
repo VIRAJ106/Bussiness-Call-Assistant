@@ -46,7 +46,8 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         String path = exchange.getRequest().getURI().getPath();
 
         // Bypass auth service and actuator endpoints
-        if (path.startsWith("/v1/auth/") || path.startsWith("/actuator/")) {
+        if (path.startsWith("/v1/auth/") || path.startsWith("/actuator/")
+                || List.of("/", "/index.html", "/script.js", "/style.css").contains(path)) {
             return chain.filter(exchange);
         }
 
@@ -70,6 +71,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
 
             Claims claims = Jwts.parser()
                     .verifyWith(key)
+                    .requireIssuer("dayclose-auth-service")
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
@@ -77,7 +79,10 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             String tenantId = claims.get("tenant_id", String.class);
             String userId = claims.getSubject();
             Object rolesObj = claims.get("roles");
-            String roles = rolesObj != null ? rolesObj.toString() : "";
+            String roles = rolesObj instanceof List<?> values && values.contains("OWNER") ? "OWNER" : "USER";
+            if (tenantId == null || userId == null) {
+                return onError(exchange, HttpStatus.UNAUTHORIZED, "invalid_token", "Missing identity");
+            }
 
             ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
                     .header("X-Tenant-Id", tenantId != null ? tenantId : "")

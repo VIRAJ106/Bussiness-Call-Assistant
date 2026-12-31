@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@org.springframework.context.annotation.Profile("live")
 public class CallSessionRepository {
     
     private final JdbcClient jdbcClient;

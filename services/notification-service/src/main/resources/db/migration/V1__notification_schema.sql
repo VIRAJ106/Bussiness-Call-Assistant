@@ -24,7 +24,7 @@ CREATE TABLE notifications (
 
 CREATE INDEX idx_notifications_tenant_status ON notifications (tenant_id, status, scheduled_at);
 CREATE INDEX idx_notifications_pending ON notifications (scheduled_at) 
-  WHERE status = 'pending' AND scheduled_at <= now();
+  WHERE status = 'pending';
 
 -- Notification templates
 CREATE TABLE templates (

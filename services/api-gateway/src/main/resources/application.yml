@@ -20,7 +20,7 @@ spring:
         - id: commitment-service
           uri: ${COMMITMENT_SERVICE_URI:http://localhost:8083}
           predicates:
-            - Path=/v1/commitments/**,/v1/inbox/**
+            - Path=/v1/commitments/**,/v1/policies/**
 
         - id: knowledge-service
           uri: ${KNOWLEDGE_SERVICE_URI:http://localhost:8084}
@@ -35,7 +35,7 @@ spring:
         - id: voice-agent-service
           uri: ${VOICE_AGENT_SERVICE_URI:http://localhost:8086}
           predicates:
-            - Path=/v1/calls/**
+            - Path=/v1/calls/**,/v1/voice/**,/,/index.html,/script.js,/style.css
 
 management:
   endpoints:

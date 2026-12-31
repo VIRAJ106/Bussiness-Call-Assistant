@@ -7,9 +7,10 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record CreateCommitmentRequest(
-        String customerRef,
+        java.util.UUID commitmentId,
+        @jakarta.validation.constraints.Size(max=128) String customerRef,
         @NotNull String type,  // "order", "discount", "reorder"
-        @NotEmpty @Valid List<CommitmentLineDto> lines,
+        @NotEmpty @jakarta.validation.constraints.Size(max=100) @Valid List<@NotNull CommitmentLineDto> lines,
         String metadata
 ) {
     public record CommitmentLineDto(

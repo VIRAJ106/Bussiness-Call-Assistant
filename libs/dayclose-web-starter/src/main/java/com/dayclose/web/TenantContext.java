@@ -13,6 +13,21 @@ public final class TenantContext {
 
     private static final ThreadLocal<String> HOLDER = new ThreadLocal<>();
 
+    private static final ThreadLocal<String> OWNER = new ThreadLocal<>();
+
+    static void setOwner(String id) {
+        OWNER.set(id);
+    }
+
+    public static String requireOwner() {
+        require();
+        if (OWNER.get() == null || OWNER.get().isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Owner access required");
+        }
+        return "owner:" + OWNER.get();
+    }
+
     private TenantContext() {
     }
 
@@ -30,12 +45,14 @@ public final class TenantContext {
     public static UUID require() {
         String val = HOLDER.get();
         if (val == null || val.isBlank()) {
-            throw new IllegalStateException("tenant_id not set in TenantContext — is the request authenticated?");
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.UNAUTHORIZED, "Missing gateway identity");
         }
         return UUID.fromString(val);
     }
 
     public static void clear() {
         HOLDER.remove();
+        OWNER.remove();
     }
 }

@@ -28,6 +28,7 @@ public class ItemController {
 
     @PostMapping
     public ResponseEntity<Item> createItem(@Valid @RequestBody CreateItemRequest request) {
+        TenantContext.requireOwner();
         UUID tenantId = TenantContext.require();
 
         // Check for duplicate SKU
@@ -59,14 +60,15 @@ public class ItemController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Item>> listItems(@RequestParam(defaultValue = "100") int limit) {
+    public ResponseEntity<List<Item>> listItems(@RequestParam(defaultValue = "100") int limit,
+                                                @RequestParam(defaultValue = "0") int offset) {
         UUID tenantId = TenantContext.require();
 
         if (limit > 100 || limit < 1) {
             limit = 100;
         }
 
-        List<Item> items = itemRepository.list(tenantId, limit);
+        List<Item> items = itemRepository.list(tenantId, limit, Math.max(0, offset));
         return ResponseEntity.ok(items);
     }
 
@@ -74,6 +76,7 @@ public class ItemController {
     public ResponseEntity<Item> updateItem(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateItemRequest request) {
+        TenantContext.requireOwner();
         UUID tenantId = TenantContext.require();
 
         Item existing = itemRepository.findById(tenantId, id)

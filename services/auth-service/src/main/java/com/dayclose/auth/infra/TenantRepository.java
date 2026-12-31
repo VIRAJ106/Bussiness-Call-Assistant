@@ -23,7 +23,7 @@ public class TenantRepository {
         jdbcClient.sql("INSERT INTO tenants (id, name, created_at) VALUES (:id, :name, :created_at)")
                 .param("id", id)
                 .param("name", name)
-                .param("created_at", now)
+                .param("created_at", java.sql.Timestamp.from(now))
                 .update();
         return new Tenant(id, name, now);
     }

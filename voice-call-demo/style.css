@@ -334,3 +334,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .error-message .content { color: #991b1b; }
 .conversation-container .content { overflow-wrap: anywhere; }
 .status-bar { gap: .75rem; flex-wrap: wrap; }
+
+[hidden] { display: none !important; }
+#loginForm, #customerField { padding: 16px 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#loginForm input, #customer { border: 1px solid #a0aec0; padding: 8px; border-radius: 6px; max-width: 100%; }
+#loginForm button { padding: 10px 16px; background: #2d3748; color: white; border: 0; border-radius: 6px; }
+
+#review { padding: 16px 26px; background: #f7fafc; color: #24334b; }
+#review summary { cursor: pointer; font-weight: 600; }
+#review button { margin: 10px 6px 10px 0; padding: 8px 12px; background: white; color: #243c83; border: 1px solid #94a3b8; border-radius: 6px; cursor: pointer; }
+#orders > div { padding-top: 12px; border-top: 1px solid #d8e2ee; }
+#orders span { display: block; overflow-wrap: anywhere; }
+#orders button:first-of-type { color: white; background: #243c83; }

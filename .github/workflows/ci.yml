@@ -24,10 +24,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        run: ./gradlew compileJava test -DexcludeTags=integration
+        run: ./gradlew clean compileJava test -DexcludeTags=integration
 
   integration:
-    name: Testcontainers Integration Tests
+    name: Seven-service workflow and browser tests
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -43,11 +43,28 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run Integration Tests
-        run: ./gradlew test -DincludeTags=integration
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Build and run integration tests
+        run: ./gradlew clean bootJar test -DincludeTags=integration
+
+      - name: Start test databases and broker
+        run: docker compose -f deploy/compose/docker-compose.yml up -d --wait postgres rabbitmq
+
+      - name: Exercise the gateway, voice, knowledge and approval workflow
+        run: node tools/run-workflow.mjs
+
+      - name: Check the standalone browser demo
+        run: node voice-call-demo/e2e.mjs
+
+      - name: Stop test services
+        if: always()
+        run: docker compose -f deploy/compose/docker-compose.yml down
 
   docker:
-    name: Build Container Images
+    name: Package service JARs
     needs: [build, integration]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

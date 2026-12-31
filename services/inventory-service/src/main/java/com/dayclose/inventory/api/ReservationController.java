@@ -144,6 +144,7 @@ public class ReservationController {
             @Valid @RequestBody(required = false) ReservationActionRequest request) {
         UUID tenantId = TenantContext.require();
 
+        TenantContext.requireOwner();
         reservationService.commitReservation(
                 tenantId,
                 id,
@@ -160,6 +161,7 @@ public class ReservationController {
     public ResponseEntity<Void> releaseReservation(
             @PathVariable UUID id,
             @Valid @RequestBody(required = false) ReservationActionRequest request) {
+        TenantContext.requireOwner();
         UUID tenantId = TenantContext.require();
 
         reservationService.releaseReservation(
@@ -178,6 +180,7 @@ public class ReservationController {
     public ResponseEntity<Map<String, Instant>> extendReservation(
             @PathVariable UUID id,
             @Valid @RequestBody ExtendReservationRequest request) {
+        TenantContext.requireOwner();
         UUID tenantId = TenantContext.require();
 
         Instant newExpiry = reservationRepository.extendReservation(

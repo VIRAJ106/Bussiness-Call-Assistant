@@ -33,7 +33,7 @@ public class CommitmentLineRepository {
     public List<CommitmentLine> findByCommitment(UUID commitmentId) {
         return jdbcClient.sql("""
                 SELECT id, commitment_id, item_id, location_id, reservation_id, qty, price_paise
-                FROM commitment_lines WHERE commitment_id = :commitment_id
+                FROM commitment_lines WHERE commitment_id = :commitment_id ORDER BY id
                 """)
                 .param("commitment_id", commitmentId)
                 .query((rs, rowNum) -> new CommitmentLine(

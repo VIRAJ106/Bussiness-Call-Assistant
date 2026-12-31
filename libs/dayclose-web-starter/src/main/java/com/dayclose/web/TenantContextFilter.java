@@ -11,13 +11,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * Extracts {@code tenant_id} from the JWT claims and stores it in a request-scoped holder.
- *
- * <p>Per §4.4: tenant_id is NEVER accepted from a request body or path; it comes
- * only from the verified token. This filter runs after Spring Security has validated
- * the JWT and placed the Authentication in the SecurityContext.
- */
+/** Internal services only accept connections from the gateway and trusted peers. */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class TenantContextFilter extends OncePerRequestFilter {
@@ -29,22 +23,16 @@ public class TenantContextFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         try {
-            // Extract tenant_id from the JWT.
-            // In production this reads from SecurityContextHolder → JwtAuthenticationToken → claims.
-            // For now, we also support an X-Tenant-Id header for local dev/testing.
-            String tenantId = extractTenantId(request);
+            String tenantId = request.getHeader("X-Tenant-Id");
             if (tenantId != null) {
                 TenantContext.set(tenantId);
+                if ("OWNER".equals(request.getHeader("X-User-Roles"))) {
+                    TenantContext.setOwner(request.getHeader("X-User-Id"));
+                }
             }
             filterChain.doFilter(request, response);
         } finally {
             TenantContext.clear();
         }
-    }
-
-    private String extractTenantId(HttpServletRequest request) {
-        // TODO: read from SecurityContextHolder.getContext().getAuthentication() JWT claims
-        // Fallback for local dev only:
-        return request.getHeader("X-Tenant-Id");
     }
 }

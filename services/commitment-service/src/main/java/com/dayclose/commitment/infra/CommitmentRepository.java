@@ -20,9 +20,8 @@ public class CommitmentRepository {
         this.jdbcClient = jdbcClient;
     }
 
-    public Commitment create(UUID tenantId, String customerRef, CommitmentType type, int tier, 
+    public Commitment create(UUID id, UUID tenantId, String customerRef, CommitmentType type, int tier,
                             int totalPaise, String currency, String metadata) {
-        UUID id = UUID.randomUUID();
         jdbcClient.sql("""
                 INSERT INTO commitments (id, tenant_id, customer_ref, type, tier, state, total_paise, currency, metadata)
                 VALUES (:id, :tenant_id, :customer_ref, :type, :tier, 'created', :total_paise, :currency, CAST(:metadata AS jsonb))
@@ -42,7 +41,7 @@ public class CommitmentRepository {
 
     public Optional<Commitment> findById(UUID tenantId, UUID id) {
         return jdbcClient.sql("""
-                SELECT id, tenant_id, customer_ref, type, tier, state, total_paise, currency, 
+                SELECT id, tenant_id, customer_ref, type, tier, state, total_paise, currency,
                        metadata::text, created_at, updated_at
                 FROM commitments WHERE id = :id AND tenant_id = :tenant_id
                 """)
@@ -52,25 +51,21 @@ public class CommitmentRepository {
                 .optional();
     }
 
-    /**
-     * Find by ID without tenant restriction (for saga orchestration).
-     */
-    public Optional<Commitment> findById(UUID id) {
-        return jdbcClient.sql("""
-                SELECT id, tenant_id, customer_ref, type, tier, state, total_paise, currency, 
-                       metadata::text, created_at, updated_at
-                FROM commitments WHERE id = :id
-                """)
-                .param("id", id)
-                .query(this::mapCommitment)
-                .optional();
+    public Optional<Commitment> lock(UUID tenant, UUID id) {
+        return jdbcClient.sql("SELECT * FROM commitments WHERE tenant_id = ? AND id = ? FOR UPDATE")
+                .params(tenant, id).query(this::mapCommitment).optional();
+    }
+
+    public void lockCreation(UUID id) {
+        jdbcClient.sql("SELECT pg_advisory_xact_lock(hashtextextended(CAST(? AS text), 0))")
+                .param(id).query().singleValue();
     }
 
     public List<Commitment> listByState(UUID tenantId, CommitmentState state, int limit) {
         return jdbcClient.sql("""
                 SELECT id, tenant_id, customer_ref, type, tier, state, total_paise, currency,
                        metadata::text, created_at, updated_at
-                FROM commitments 
+                FROM commitments
                 WHERE tenant_id = :tenant_id AND state = :state
                 ORDER BY created_at DESC
                 LIMIT :limit
@@ -86,7 +81,7 @@ public class CommitmentRepository {
         return jdbcClient.sql("""
                 SELECT id, tenant_id, customer_ref, type, tier, state, total_paise, currency,
                        metadata::text, created_at, updated_at
-                FROM commitments 
+                FROM commitments
                 WHERE tenant_id = :tenant_id AND customer_ref = :customer_ref
                 ORDER BY created_at DESC
                 LIMIT :limit

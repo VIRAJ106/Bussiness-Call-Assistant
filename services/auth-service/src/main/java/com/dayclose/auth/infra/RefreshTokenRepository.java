@@ -28,8 +28,8 @@ public class RefreshTokenRepository {
                 .param("user_id", userId)
                 .param("token_hash", tokenHash)
                 .param("family_id", familyId)
-                .param("expires_at", expiresAt)
-                .param("created_at", now)
+                .param("expires_at", java.sql.Timestamp.from(expiresAt))
+                .param("created_at", java.sql.Timestamp.from(now))
                 .update();
         return new RefreshToken(id, userId, tokenHash, familyId, false, expiresAt, now);
     }

@@ -37,6 +37,18 @@ public class GlobalExceptionHandler {
                 .body(ProblemDetail.of(400, "bad_request", ex.getMessage(), currentTraceId()));
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ProblemDetail> handleStatus(org.springframework.web.server.ResponseStatusException ex) {
+        int status = ex.getStatusCode().value();
+        return ResponseEntity.status(status)
+                .body(ProblemDetail.of(status, "request_error", ex.getReason(), currentTraceId()));
+    }
+
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ProblemDetail> handleUnreadable() {
+        return ResponseEntity.badRequest().body(ProblemDetail.of(400, "bad_request", "Invalid request body", currentTraceId()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
         log.error("Unhandled exception", ex);

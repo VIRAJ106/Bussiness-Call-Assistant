@@ -27,6 +27,7 @@ public class StockController {
 
     @PostMapping("/receive")
     public ResponseEntity<Void> receiveStock(@Valid @RequestBody ReceiveStockRequest request) {
+        TenantContext.requireOwner();
         UUID tenantId = TenantContext.require();
 
         stockRepository.receiveStock(
@@ -42,6 +43,7 @@ public class StockController {
 
     @PostMapping("/adjust")
     public ResponseEntity<Void> adjustStock(@Valid @RequestBody AdjustStockRequest request) {
+        TenantContext.requireOwner();
         UUID tenantId = TenantContext.require();
 
         stockRepository.adjustStock(

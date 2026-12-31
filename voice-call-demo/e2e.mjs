@@ -37,7 +37,7 @@ let backend, chrome, ws, log = '';
 const testMode = process.env.DAYCLOSE_E2E_OLLAMA === '1' ? 'ollama' : 'demo';
 
 async function startBackend() {
-    backend = spawn(java, ['-jar', join(folder, jar), '--server.port=' + port,
+    backend = spawn(java, ['-jar', join(folder, jar), '--spring.profiles.active=demo', '--server.port=' + port,
         '--dayclose.mode=' + testMode, '--dayclose.demo.holds-file=' + holds],
         {windowsHide:true, stdio:['ignore','pipe','pipe']});
     backend.on('error', error => { log += String(error); });

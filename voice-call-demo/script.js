@@ -8,6 +8,8 @@ const mic = byId('micButton');
 const speech = window.speechSynthesis;
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let sessionId = null;
+let token = null;
+const headers = () => token ? {Authorization: 'Bearer ' + token} : {};
 let activeRequest = null;
 let recognition = null;
 let utterance = null;
@@ -58,8 +60,8 @@ async function submitMessage(text) {
     try {
         const response = await fetch('/v1/voice/chat', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({sessionId, message: text}),
+            headers: {...headers(), 'Content-Type': 'application/json'},
+            body: JSON.stringify({sessionId, message: text, customerRef: byId("customer").value.trim() || null}),
             signal: abort.signal
         });
         const data = await response.json();
@@ -68,11 +70,14 @@ async function submitMessage(text) {
             return;
         }
         if (!response.ok) {
+            if (response.status === 401) requireLogin();
             if (response.status === 404) sessionId = null;
             throw new Error(data.error || 'The backend returned ' + response.status + '.');
         }
         sessionId = data.sessionId;
+        byId("customer").disabled = true;
         addMessage('assistant', data.reply);
+        if (data.commitmentId && byId('review').open) void refreshOrders();
         setStatus('Call active');
         speak(data.reply);
     } catch (error) {
@@ -121,7 +126,7 @@ mic.addEventListener('click', () => {
     catch { recognition = null; setStatus('Could not start the microphone. You can type instead.'); }
 });
 function closeSession(id) {
-    if (id) void fetch('/v1/voice/session/' + encodeURIComponent(id), {method:'DELETE', keepalive:true}).catch(() => {});
+    if (id) void fetch('/v1/voice/session/' + encodeURIComponent(id), {method:'DELETE', headers: headers(), keepalive:true}).catch(() => {});
 }
 byId('stopButton').addEventListener('click', () => {
     generation++;
@@ -133,6 +138,8 @@ byId('stopButton').addEventListener('click', () => {
     speech?.cancel();
     closeSession(sessionId);
     sessionId = null;
+    byId("customer").disabled = false;
+    byId("customer").value = "";
     // Let an in-flight reply return so its newly created session can be closed.
     activeRequest = null;
     feed.replaceChildren();
@@ -143,12 +150,99 @@ byId('stopButton').addEventListener('click', () => {
 byId('speakReplies').addEventListener('change', () => { if (!byId('speakReplies').checked) speech?.cancel(); });
 addMessage('assistant', 'Welcome to DayClose. Ask about a product or request a temporary stock hold.');
 setBusy(false);
-fetch('/v1/voice/health').then(response => {
+
+function requireLogin() {
+    token = null;
+    backendReady = false;
+    sessionId = null;
+    byId('customer').disabled = false;
+    byId('customer').value = '';
+    byId('customerField').hidden = true;
+    feed.replaceChildren();
+    byId('loginForm').hidden = false;
+    byId('review').hidden = true;
+    byId('orders').replaceChildren();
+    byId('tips').hidden = true;
+    byId('mode').textContent = 'Shop sign-in';
+    setStatus('Sign in to start a call.');
+    setBusy(false);
+}
+async function connect() {
+    const response = await fetch('/v1/voice/health', {headers: headers()});
+    if (response.status === 401) return requireLogin();
     if (!response.ok) throw new Error('Backend unavailable');
-    return response.json();
-}).then(data => {
+    const data = await response.json();
     backendReady = true;
-    byId('mode').textContent = data.mode === 'demo' ? 'Local demo • seeded inventory' : data.mode === 'ollama' ? 'Local AI • seeded inventory' : 'OpenAI • inventory service';
+    byId('loginForm').hidden = true;
+    byId('mode').textContent = data.mode === 'demo' ? 'Local demo • seeded inventory' :
+        data.mode === 'ollama' ? 'Local AI • seeded inventory' : 'Live shop inventory';
+    if (data.mode === 'live') {
+        byId('customerField').hidden = false;
+        byId('review').hidden = false;
+        byId('tips').hidden = true;
+        input.placeholder = 'Ask about a product by name or SKU';
+    }
     setStatus(Recognition ? 'Ready' : 'Ready. Type a message below.');
     setBusy(false);
-}).catch(() => setStatus('Could not reach the DayClose backend. Reload once it is running.'));
+}
+byId('loginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+        const response = await fetch('/v1/auth/login', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({email: byId('email').value, password: byId('password').value})
+        });
+        if (!response.ok) throw new Error('Sign-in failed');
+        token = (await response.json()).access_token;
+        byId('password').value = '';
+        await connect();
+    } catch { setStatus('Unable to sign in. Check your details and try again.'); }
+});
+connect().catch(() => setStatus('Could not reach the DayClose backend. Reload once it is running.'));
+
+async function refreshOrders() {
+    const status = byId('reviewStatus');
+    const orders = byId('orders');
+    orders.replaceChildren();
+    status.textContent = 'Loading orders…';
+    try {
+        const response = await fetch('/v1/commitments?state=pending_approval', {headers: headers()});
+        if (response.status === 401) return requireLogin();
+        if (!response.ok) throw new Error();
+        const pending = await response.json();
+        status.textContent = pending.length ? '' : 'No pending orders.';
+        for (const order of pending) {
+            const row = document.createElement('div');
+            const label = document.createElement('span');
+            label.textContent = [order.type, order.customerRef || 'Walk-in', order.currency + ' ' +
+                (order.totalPaise / 100).toFixed(2), order.id].join(' · ');
+            row.append(label);
+            for (const action of ['Approve', 'Reject']) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = action;
+                button.addEventListener('click', async () => {
+                    if (!window.confirm(action + ' this request?\n' + label.textContent)) return;
+                    row.querySelectorAll('button').forEach(b => b.disabled = true);
+                    try {
+                        const result = await fetch('/v1/commitments/' + order.id + '/' + action.toLowerCase(), {
+                            method: 'POST', headers: {...headers(), 'Content-Type': 'application/json'},
+                            body: JSON.stringify({reason: action + ' from owner inbox'})
+                        });
+                        if (result.status === 401) return requireLogin();
+                        if (!result.ok) {
+                            status.textContent = result.status === 403 ? 'Owner access required.' : 'Refresh to check the current order status.';
+                            return;
+                        }
+                        row.remove();
+                        status.textContent = 'Decision received. Inventory will process it now.';
+                    } catch { status.textContent = 'Connection lost. Refresh to check the current order status.'; }
+                });
+                row.append(button);
+            }
+            orders.append(row);
+        }
+    } catch { status.textContent = 'Could not load orders. Please refresh.'; }
+}
+byId('review').addEventListener('toggle', () => { if (byId('review').open) void refreshOrders(); });
+byId('refresh').addEventListener('click', refreshOrders);

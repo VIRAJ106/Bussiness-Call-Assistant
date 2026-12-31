@@ -28,6 +28,9 @@ public final class EventTypes {
     public static final String COMMITMENT_COMMITTED        = "commitment.committed";
     public static final String COMMITMENT_FAILED           = "commitment.failed";
 
+    public static final String STOCK_RESOLVED = "inventory.order.resolved";
+    public static final String COMMITMENT_DECLINED = "commitment.declined";
+
     // ── knowledge-service events ──────────────────────────────────────────
     public static final String CATALOG_SYNCED = "knowledge.catalog.synced";
 

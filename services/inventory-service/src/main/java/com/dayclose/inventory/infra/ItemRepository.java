@@ -81,14 +81,15 @@ public class ItemRepository {
                 .optional();
     }
 
-    public List<Item> list(UUID tenantId, int limit) {
+    public List<Item> list(UUID tenantId, int limit, int offset) {
         return jdbcClient.sql("""
                 SELECT id, tenant_id, sku, name, unit, price_paise, currency, reorder_point, reorder_qty, active
                 FROM items WHERE tenant_id = :tenant_id
-                ORDER BY name ASC LIMIT :limit
+                ORDER BY name, id LIMIT :limit OFFSET :offset
                 """)
                 .param("tenant_id", tenantId)
                 .param("limit", limit)
+                .param("offset", offset)
                 .query((rs, rowNum) -> new Item(
                         (UUID) rs.getObject("id"),
                         (UUID) rs.getObject("tenant_id"),

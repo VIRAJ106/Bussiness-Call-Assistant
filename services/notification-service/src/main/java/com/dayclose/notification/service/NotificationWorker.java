@@ -1,8 +1,5 @@
 package com.dayclose.notification.service;
 
-import com.dayclose.notification.domain.Notification;
-import com.dayclose.notification.domain.NotificationChannel;
-import com.dayclose.notification.domain.NotificationStatus;
 import com.dayclose.notification.infra.NotificationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.util.UUID;
 
 /**
  * Background worker that sends pending notifications.
@@ -32,50 +29,22 @@ public class NotificationWorker {
 
     @Scheduled(fixedDelayString = "${dayclose.notification.poll-interval-ms:1000}")
     public void processNotifications() {
-        List<Notification> pending = notificationRepository.fetchPending(10);
-
-        for (Notification notification : pending) {
+        for (int i = 0; i < 10; i++) {
+            var claim = UUID.randomUUID();
+            var pending = notificationRepository.claim(claim);
+            if (pending.isEmpty()) return;
+            var notification = pending.get();
+            boolean sent = false;
             try {
-                log.info("Sending notification {} via {} to {}",
-                        notification.id(), notification.channel(), notification.recipient());
-
-                // Update status to sending
-                notificationRepository.updateStatus(notification.id(), NotificationStatus.SENDING, null);
-
-                // Send based on channel
-                boolean success = switch (notification.channel()) {
+                sent = switch (notification.channel()) {
                     case SMS -> smsProvider.send(notification.recipient(), notification.messageBody());
                     case WHATSAPP -> smsProvider.sendWhatsApp(notification.recipient(), notification.messageBody());
-                    case EMAIL, PUSH -> {
-                        log.warn("Channel {} not implemented yet", notification.channel());
-                        yield false;
-                    }
+                    default -> false;
                 };
-
-                if (success) {
-                    notificationRepository.updateStatus(notification.id(), NotificationStatus.SENT, null);
-                    log.info("Notification {} sent successfully", notification.id());
-                } else {
-                    throw new Exception("Provider returned failure");
-                }
-
-            } catch (Exception e) {
-                log.error("Failed to send notification {}: {}", notification.id(), e.getMessage());
-
-                // Retry logic
-                if (notification.retryCount() < notification.maxRetries() - 1) {
-                    notificationRepository.incrementRetry(notification.id());
-                    log.info("Notification {} will be retried (attempt {}/{})",
-                            notification.id(), notification.retryCount() + 1, notification.maxRetries());
-                } else {
-                    notificationRepository.updateStatus(
-                            notification.id(),
-                            NotificationStatus.FAILED,
-                            e.getMessage()
-                    );
-                    log.error("Notification {} failed after {} attempts", notification.id(), notification.maxRetries());
-                }
+            } catch (RuntimeException e) {
+                log.warn("Notification {} provider error {}", notification.id(), e.getClass().getSimpleName());
             }
+            notificationRepository.finish(claim, notification.id(), sent);
         }
     }
 }

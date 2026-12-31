@@ -27,7 +27,7 @@ public class ServiceCredentialRepository {
                 .param("tenant_id", tenantId)
                 .param("secret_hash", secretHash)
                 .param("scopes", scopes)
-                .param("created_at", now)
+                .param("created_at", java.sql.Timestamp.from(now))
                 .update();
         return new ServiceCredential(clientId, tenantId, secretHash, scopes, now);
     }

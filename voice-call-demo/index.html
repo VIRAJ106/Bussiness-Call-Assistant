@@ -11,8 +11,16 @@
 <main class="container">
     <header>
         <h1>DayClose Voice Assistant</h1>
-        <p class="subtitle">Viraj's Apple Store · <span id="mode">Connecting…</span></p>
+        <p class="subtitle"><span id="mode">Connecting…</span></p>
     </header>
+    <form id="loginForm" hidden>
+        <label>Shop email <input type="email" id="email" autocomplete="username" required></label>
+        <label>Password <input type="password" id="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+    </form>
+    <label id="customerField" hidden>Customer phone for updates (optional)
+        <input type="tel" id="customer" autocomplete="off" maxlength="128">
+    </label>
     <div class="status-bar">
         <div class="status" role="status" id="statusText">Connecting…</div>
         <label><input type="checkbox" id="speakReplies" checked> Read replies aloud</label>
@@ -29,7 +37,13 @@
             <button id="sendButton" type="submit">Send</button>
         </div>
     </form>
-    <div class="info-panel">
+    <details id="review" hidden>
+        <summary>Owner approvals</summary>
+        <button id="refresh" type="button">Refresh pending orders</button>
+        <p id="reviewStatus" role="status"></p>
+        <div id="orders"></div>
+    </details>
+    <div class="info-panel" id="tips">
         <h3>Try a call</h3>
         <p>Ask “Do you have iPhone 15 Pro?”, then say “Reserve two” and “Yes”.</p>
     </div>
